@@ -1,20 +1,31 @@
-# SchoolSync: fill in every target. On a machine with only Python 3.11+ and PostgreSQL 16,
-#   make setup migrate seed run   starts the service, and   make test   runs all your tests.
-# Settings come from the environment (see .env.example). Keep these targets; add more if you like.
+# SchoolSync. Needs JDK 21 and PostgreSQL 16 only (no Docker, no Python).
+#   make setup migrate seed run   starts the service on http://localhost:8000
+#   make test                     runs unit tests and the database tests (needs TEST_DATABASE_URL)
+# Settings come from the environment, or from a .env file (copy .env.example; never commit it).
 
-.PHONY: setup migrate seed run test
+-include .env
+export
 
-setup:    ## create a virtual environment and install dependencies
-	@echo "TODO: make setup" && exit 1
+JAR := target/schoolsync.jar
+JAVA ?= java
+MVN := $(if $(filter Windows_NT,$(OS)),cmd /c .\\mvnw.cmd,./mvnw)
 
-migrate:  ## create every table your service needs, on an empty database
-	@echo "TODO: make migrate" && exit 1
+.PHONY: setup migrate seed seed-term2 run test
 
-seed:     ## load the raw rows (hint: python seed/load_seed.py)
-	@echo "TODO: make seed" && exit 1
+setup:    ## download dependencies and build the service jar
+	$(MVN) -q -DskipTests package
+
+migrate:  ## create every table the service needs, on an empty database
+	$(JAVA) -jar $(JAR) migrate
+
+seed:     ## load the term 1 raw rows (make seed-term2 adds the term 2 rows)
+	$(JAVA) -jar $(JAR) seed
+
+seed-term2:
+	$(JAVA) -jar $(JAR) seed --term=2
 
 run:      ## start the API on http://localhost:8000
-	@echo "TODO: make run" && exit 1
+	$(JAVA) -jar $(JAR)
 
-test:     ## run your unit and database tests, then tests/public against the running service
-	@echo "TODO: make test" && exit 1
+test:     ## unit tests + database tests (TEST_DATABASE_URL must point at an empty scratch database)
+	$(MVN) -q test
